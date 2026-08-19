@@ -1,0 +1,5 @@
+joblib==1.5.1
+numpy==2.3.2
+scikit-learn==1.7.1
+google-cloud-run==0.16.1
+pytest==8.4.1

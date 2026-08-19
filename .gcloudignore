@@ -1,0 +1,17 @@
+# Files excluded from the source archive uploaded by gcloud.
+.gcloudignore
+.git/
+.venv/
+.venv*/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.tar
+*.zip
+artifacts/
+docs/
+README.md
+scripts/
+tests/
+pyproject.toml
