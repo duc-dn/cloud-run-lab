@@ -10,13 +10,11 @@ from google.auth.exceptions import GoogleAuthError
 from google.cloud import run_v2
 from google.protobuf.duration_pb2 import Duration
 
-
 DEFAULT_PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "de-lab-505802")
 DEFAULT_REGION = "asia-southeast1"
 DEFAULT_JOB = "semi-models-training"
 DEFAULT_IMAGE = (
-    "asia-southeast1-docker.pkg.dev/de-lab-505802/"
-    "training-images/semi-models:latest"
+    "asia-southeast1-docker.pkg.dev/de-lab-505802/training-images/semi-models:latest"
 )
 
 
@@ -30,7 +28,9 @@ def parse_env(values: list[str]) -> list[run_v2.EnvVar]:
             )
         name, value = item.split("=", 1)
         if not name:
-            raise argparse.ArgumentTypeError("Environment variable name cannot be empty")
+            raise argparse.ArgumentTypeError(
+                "Environment variable name cannot be empty"
+            )
         variables.append(run_v2.EnvVar(name=name, value=value))
     return variables
 
@@ -100,7 +100,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--execute-now",
         action="store_true",
-        help="Execute the Job and wait for completion after deployment",
+        help="Start an execution after deployment and return immediately",
+    )
+    parser.add_argument(
+        "--wait-for-execution",
+        action="store_true",
+        help="Wait for execution completion (requires --execute-now)",
     )
     args = parser.parse_args()
 
@@ -112,6 +117,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("--max-retries cannot be negative")
     if args.task_timeout < 1 or args.operation_timeout < 1:
         parser.error("timeouts must be positive")
+    if args.wait_for_execution and not args.execute_now:
+        parser.error("--wait-for-execution requires --execute-now")
     if args.gcs_bucket:
         args.gcs_bucket = args.gcs_bucket.removeprefix("gs://").rstrip("/")
         if "/" in args.gcs_bucket:
@@ -217,13 +224,19 @@ def main() -> int:
         if args.execute_now:
             print(f"Executing Cloud Run Job: {job.name}", flush=True)
             operation = client.run_job(name=job.name)
-            execution = operation.result(timeout=args.operation_timeout)
-            print(f"Execution completed successfully: {execution.name}", flush=True)
+            print(
+                f"Execution request accepted: {operation.operation.name}",
+                flush=True,
+            )
+            if args.wait_for_execution:
+                execution = operation.result(timeout=args.operation_timeout)
+                print(
+                    f"Execution completed successfully: {execution.name}",
+                    flush=True,
+                )
         return 0
     except TimeoutError:
-        print(
-            f"Timed out after {args.operation_timeout} seconds.", file=sys.stderr
-        )
+        print(f"Timed out after {args.operation_timeout} seconds.", file=sys.stderr)
         return 2
     except (GoogleAPICallError, GoogleAuthError, RetryError) as error:
         print(f"Google Cloud API error: {error}", file=sys.stderr)

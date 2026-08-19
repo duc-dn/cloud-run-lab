@@ -18,4 +18,6 @@ def test_train_creates_model_and_metrics(tmp_path, monkeypatch):
     assert metrics["train_samples"] == 120
     assert metrics["test_samples"] == 30
     assert 0.0 <= metrics["accuracy"] <= 1.0
-    assert json.loads(training.METRICS_PATH.read_text())["accuracy"] == metrics["accuracy"]
+    assert (
+        json.loads(training.METRICS_PATH.read_text())["accuracy"] == metrics["accuracy"]
+    )

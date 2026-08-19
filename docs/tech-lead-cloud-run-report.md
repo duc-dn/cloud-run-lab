@@ -254,13 +254,14 @@ Image trong Artifact Registry
         → create/update Cloud Run Job
         → run Job
         → Cloud Run tạo Execution
-        → SDK chờ và nhận kết quả
+        → SDK trả operation ID, Job tiếp tục chạy độc lập
 ```
 
 Repository PoC cung cấp hai script:
 
 - `scripts/deploy_image_job.py`: kiểm tra Job đã tồn tại hay chưa, sau đó gọi
-  `JobsClient.create_job()` hoặc `JobsClient.update_job()` với image đã có.
+  `JobsClient.create_job()` hoặc `JobsClient.update_job()` với image đã có. Khi
+  thêm `--execute-now`, script tạo execution và trả về ngay theo mặc định.
 - `scripts/submit_job.py`: gọi `JobsClient.run_job()` để tạo một execution mới và chờ
   execution hoàn thành.
 
@@ -277,7 +278,7 @@ python scripts/deploy_image_job.py \
   --task-timeout 3600
 ```
 
-Deploy và execute ngay trong cùng một lần gọi script:
+Deploy, tạo execution rồi trả về ngay, không chờ training hoàn thành:
 
 ```bash
 python scripts/deploy_image_job.py \
@@ -288,15 +289,31 @@ python scripts/deploy_image_job.py \
   --cpu 2 \
   --memory 8Gi \
   --task-timeout 3600 \
-  --operation-timeout 4200 \
   --execute-now
 ```
 
-`--task-timeout` là thời gian tối đa Cloud Run cho phép mỗi task chạy, còn
-`--operation-timeout` là thời gian phía Python chờ API operation trả về. Khi sử
-dụng `--execute-now`, operation timeout nên lớn hơn thời gian dự kiến của Job.
-Nếu client hết thời gian chờ, execution trên Cloud Run không vì thế mà tự động
-bị hủy.
+Sau khi Cloud Run chấp nhận yêu cầu, script in operation ID và kết thúc. Execution
+không phụ thuộc vào process Python và tiếp tục chạy trên Cloud Run. Cách này phù
+hợp khi backend không được giữ HTTP request trong suốt thời gian training.
+
+Chỉ khi cần thao tác đồng bộ, thêm `--wait-for-execution`:
+
+```bash
+python scripts/deploy_image_job.py \
+  --project de-lab-505802 \
+  --region asia-southeast1 \
+  --job semi-models-training \
+  --image asia-southeast1-docker.pkg.dev/de-lab-505802/training-images/semi-models:latest \
+  --task-timeout 3600 \
+  --operation-timeout 4200 \
+  --execute-now \
+  --wait-for-execution
+```
+
+`--task-timeout` là thời gian tối đa Cloud Run cho phép mỗi task chạy.
+`--operation-timeout` là thời gian Python chờ thao tác deploy và, nếu có
+`--wait-for-execution`, chờ execution hoàn thành. Client hết thời gian chờ không
+tự động hủy execution đang chạy trên Cloud Run.
 
 Nếu Job đã được deploy từ trước, chỉ execute bằng:
 

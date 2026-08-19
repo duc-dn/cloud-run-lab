@@ -19,9 +19,7 @@ def parse_args() -> argparse.Namespace:
         default=os.environ.get("GOOGLE_CLOUD_PROJECT", "de-lab-505802"),
         help="Google Cloud project ID (default: de-lab-505802)",
     )
-    parser.add_argument(
-        "--region", default="asia-southeast1", help="Cloud Run region"
-    )
+    parser.add_argument("--region", default="asia-southeast1", help="Cloud Run region")
     parser.add_argument(
         "--job", default="iris-training", help="Existing Cloud Run Job name"
     )

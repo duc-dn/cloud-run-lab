@@ -61,7 +61,8 @@ gcloud run jobs deploy JOB_NAME \
 ```
 
 Nếu image đã có trong Artifact Registry, có thể deploy và execute bằng Python
-SDK:
+SDK. `--execute-now` chỉ gửi yêu cầu tạo execution rồi trả về; Cloud Run tiếp
+tục chạy Job độc lập:
 
 ```bash
 python scripts/deploy_image_job.py \
